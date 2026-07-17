@@ -1,15 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>CSV Data Cleaner</title>
 </head>
+
 <body>
-    
+
+    <form id="frm">
+        <input type="file" id="file" accept=".csv">
+        <button type="submit" id="sub">Clean</button>
+    </form>
+
     <script>
-        
+        const frm = document.getElementById("frm");
+        const inFile = document.getElementById("file");
+
+        frm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            
+            const file = inFile.files[0];
+            if (!file) {
+                alert("Please select a file first.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('http://localhost:8000/clean', {
+                method: 'POST',
+                body: formData 
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                // Handle response as a binary file/Blob instead of JSON
+                return response.blob();
+            })
+            .then(blob => {
+                // Create a temporary link object in memory
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                
+                // Name the downloaded file dynamically
+                a.download = `cleaned_${file.name}`;
+                
+                // Append, trigger click, and remove the link
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                
+                // Free up memory allocated to the URL object
+                window.URL.revokeObjectURL(url);
+                console.log('File successfully cleaned and downloaded.');
+            })
+            .catch(error => {
+                console.error('Error processing file:', error);
+                alert('An error occurred while cleaning the file.');
+            });
+        });
     </script>
 </body>
+
 </html>
